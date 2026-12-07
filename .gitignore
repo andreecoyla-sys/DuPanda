@@ -1,0 +1,20 @@
+# Entorno virtual y caché de Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Archivos locales de Django y entorno
+*.sqlite3
+.env
+db.sqlite3
+
+# Archivos estáticos generados o multimedia si no quieres versionarlos
+staticfiles/
+media/
+
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db

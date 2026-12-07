@@ -1,0 +1,29 @@
+/* Ocultar barra de scroll horizontal en navegación móvil */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Animación sutil del indicador de scroll en portada */
+@keyframes floatSlow {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(5px);
+    }
+}
+.animate-float-slow {
+    animation: floatSlow 2.4s ease-in-out infinite;
+}
+
+/* Suavizado de escalado en tarjetas */
+.perfume-card-img {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .perfume-card-img {
+    transform: scale(1.06);
+}
