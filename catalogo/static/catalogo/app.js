@@ -1,7 +1,7 @@
 // ============================================================
 // CONFIGURACIÓN GENERAL DE LA TIENDA DU PANDA
 // ============================================================
-const WHATSAPP_NUMBER = "51987532146"; // Número oficial de Du Panda
+const WHATSAPP_NUMBER = "51974379966"; // Número oficial de Du Panda
 const TARIFA_DELIVERY = 10;            // S/ 10 delivery local (0 = GRATIS)
 const TARIFA_PROVINCIA = 15;           // S/ 15 envío a provincia
 
@@ -249,20 +249,70 @@ function updateModalVariantUI() {
     }
 
     const container = document.getElementById("modal-variants");
-    container.innerHTML = currentModalPerfume.variants.map((v, idx) => {
-        const active = idx === selectedVariantIndex;
-        return `
-        <button type="button" onclick="selectModalVariant(${idx})"
-                class="p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+    const indexedVariants = currentModalPerfume.variants.map((v, idx) => ({ ...v, idx }));
+    const frascos = indexedVariants.filter(v => v.short === "FRASCO");
+    const decants = indexedVariants.filter(v => v.short !== "FRASCO");
+
+    let html = "";
+
+    if (frascos.length > 0) {
+        html += frascos.map(v => {
+            const active = v.idx === selectedVariantIndex;
+            return `
+            <button type="button" onclick="selectModalVariant(${v.idx})"
+                    class="w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                        active
+                            ? "border-[#B89146] bg-[#FAF7F2] dark:bg-[#221D19] ring-1 ring-[#B89146]"
+                            : "border-[#E6DFD3] dark:border-[#2E2823] hover:border-[#B89146]"
+                    }">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold text-[#171412] dark:text-white">${v.label}</span>
+                        <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F3EFE8] dark:bg-[#2A241F] text-[#8C7A6B] dark:text-[#D4B06A]">
+                            Frasco original sellado
+                        </span>
+                    </div>
+                    <span class="block text-xs font-bold text-[#B89146] mt-1">${formatPEN(v.price)}</span>
+                </div>
+                <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                     active
-                        ? "border-[#B89146] bg-[#FAF7F2] dark:bg-[#221D19] ring-1 ring-[#B89146]"
-                        : "border-[#E6DFD3] dark:border-[#2E2823] hover:border-[#B89146]"
+                        ? "bg-[#B89146] text-white"
+                        : "border border-[#D8CEBE] dark:border-[#332C26]"
                 }">
-            <span class="block text-xs font-bold text-[#171412] dark:text-white">${v.label}</span>
-            <span class="block text-[11px] font-semibold text-[#B89146] mt-0.5">${formatPEN(v.price)}</span>
-        </button>
+                    ${active ? `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ""}
+                </span>
+            </button>
+            `;
+        }).join("");
+    }
+
+    if (decants.length > 0) {
+        html += `
+        <div class="pt-1">
+            <span class="block text-[11px] font-medium text-neutral-500 dark:text-neutral-400 text-center mb-2">
+                O elige presentación en Decant:
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+                ${decants.map(v => {
+                    const active = v.idx === selectedVariantIndex;
+                    return `
+                    <button type="button" onclick="selectModalVariant(${v.idx})"
+                            class="p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                                active
+                                    ? "border-[#B89146] bg-[#FAF7F2] dark:bg-[#221D19] ring-1 ring-[#B89146]"
+                                    : "border-[#E6DFD3] dark:border-[#2E2823] hover:border-[#B89146]"
+                            }">
+                        <span class="block text-xs font-bold text-[#171412] dark:text-white">${v.label}</span>
+                        <span class="block text-[11px] font-semibold text-[#B89146] mt-0.5">${formatPEN(v.price)}</span>
+                    </button>
+                    `;
+                }).join("")}
+            </div>
+        </div>
         `;
-    }).join("");
+    }
+
+    container.innerHTML = html;
 }
 
 window.selectModalVariant = function(idx) {
@@ -516,7 +566,7 @@ function updateCartTotals() {
         label = "Envío (Delivery local)";
     } else if (entrega === "Recojo en tienda") {
         shipping = 0;
-        label = "Recojo en tienda (Mercaderes 406)";
+        label = "Recojo en tienda (Paseo Central)";
     } else {
         shipping = TARIFA_PROVINCIA;
         label = "Envío a provincia";
@@ -542,7 +592,7 @@ document.getElementById("chk-pago").addEventListener("change", (e) => {
 });
 
 document.getElementById("copy-yape-btn").addEventListener("click", () => {
-    navigator.clipboard.writeText("987532146");
+    navigator.clipboard.writeText("974379966");
     const btn = document.getElementById("copy-yape-btn");
     btn.textContent = "¡Copiado!";
     setTimeout(() => { btn.textContent = "Copiar número"; }, 1800);
@@ -572,7 +622,7 @@ document.getElementById("send-whatsapp-order-btn").addEventListener("click", () 
         shipping = TARIFA_DELIVERY;
         detalleEntrega = `Delivery: ${dir}`;
     } else if (entrega === "Recojo en tienda") {
-        detalleEntrega = "Recojo en tienda: Mercaderes 406 INT. 106 (Arequipa)";
+        detalleEntrega = "Recojo en tienda: Paseo Central • Arturo Ibáñez 105 (Jacobo Hunter, Arequipa)";
     } else {
         const prov = document.getElementById("chk-provincia").value.trim();
         const agencia = document.getElementById("chk-agencia").value;

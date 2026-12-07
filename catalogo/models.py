@@ -1,4 +1,8 @@
+import os
+from io import BytesIO
 from django.db import models
+from django.core.files.base import ContentFile
+from PIL import Image, ImageOps
 
 
 class Perfume(models.Model):
@@ -32,6 +36,71 @@ class Perfume(models.Model):
 
     def __str__(self):
         return f"{self.marca} - {self.nombre}"
+
+    def _optimizar_imagen(self):
+        if not self.imagen:
+            return
+        try:
+            self.imagen.seek(0)
+            img = Image.open(self.imagen)
+            img = ImageOps.exif_transpose(img)
+
+            if img.mode not in ("RGB", "RGBA"):
+                img = img.convert("RGB")
+
+            max_width = 1000
+            if img.width > max_width:
+                ratio = max_width / float(img.width)
+                new_height = int(img.height * ratio)
+                img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
+
+            buffer = BytesIO()
+            if img.mode == "RGBA":
+                img.save(buffer, format="WEBP", quality=78, method=6)
+                ext = ".webp"
+            else:
+                img.save(buffer, format="WEBP", quality=78, method=6)
+                ext = ".webp"
+
+            base_name = os.path.splitext(os.path.basename(self.imagen.name or "perfume"))[0]
+            new_filename = f"{base_name}{ext}"
+            self.imagen.save(new_filename, ContentFile(buffer.getvalue()), save=False)
+        except Exception:
+            pass
+
+    def save(self, *args, **kwargs):
+        old_imagen = None
+        imagen_cambiada = False
+
+        if self.pk:
+            try:
+                old_obj = Perfume.objects.get(pk=self.pk)
+                old_imagen = old_obj.imagen
+                imagen_cambiada = bool(self.imagen and old_imagen and self.imagen.name != old_imagen.name)
+            except Perfume.DoesNotExist:
+                pass
+
+        if self.imagen and (not self.pk or imagen_cambiada):
+            self._optimizar_imagen()
+
+        super().save(*args, **kwargs)
+
+        if imagen_cambiada and old_imagen:
+            try:
+                if os.path.isfile(old_imagen.path):
+                    os.remove(old_imagen.path)
+            except Exception:
+                pass
+
+    def delete(self, *args, **kwargs):
+        old_imagen = self.imagen
+        super().delete(*args, **kwargs)
+        if old_imagen:
+            try:
+                if os.path.isfile(old_imagen.path):
+                    os.remove(old_imagen.path)
+            except Exception:
+                pass
 
 
 class Presentacion(models.Model):

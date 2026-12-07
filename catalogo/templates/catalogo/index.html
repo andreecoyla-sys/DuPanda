@@ -38,14 +38,24 @@
 </head>
 <body class="bg-[#FAF7F2] dark:bg-[#0D0B0A] text-[#171412] dark:text-[#F5F1EB] antialiased selection:bg-[#B89146] selection:text-white transition-colors duration-300">
 
-    <!-- 1. PORTADA INICIAL COMPLETA (100dvh) -->
-    <section id="hero-logo" class="relative w-full h-[100dvh] flex flex-col items-center justify-center bg-black overflow-hidden select-none">
-        <img src="{% static 'catalogo/portada-dupanda.jpeg' %}" alt="Du Panda Perfumería Árabe"
-             class="w-full h-full object-contain sm:object-cover object-center max-w-4xl mx-auto">
+    <!-- 1. PORTADA INICIAL MINIMALISTA (SOLO LOGO) -->
+    <section id="hero-logo" class="relative w-full h-[100dvh] flex flex-col items-center justify-center bg-[#0D0B0A] text-[#F5F1EB] px-6 overflow-hidden select-none">
+        <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-[#B89146]/10 blur-3xl absolute pointer-events-none"></div>
 
-        <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/30 to-transparent pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center text-center max-w-md">
+            <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-black p-2 shadow-2xl border border-[#B89146]/60 ring-4 ring-[#B89146]/15 flex items-center justify-center overflow-hidden mb-7">
+                <img src="{% static 'catalogo/logo-oficial.jpeg' %}" alt="Du Panda Perfumería Árabe" class="w-full h-full object-cover rounded-full">
+            </div>
 
-        <a href="#catalogo" aria-label="Bajar al catálogo" class="absolute bottom-7 z-10 flex flex-col items-center gap-2 text-[#D4B06A] hover:text-white transition-colors cursor-pointer group">
+            <h1 class="font-serif text-5xl sm:text-6xl font-bold tracking-wide text-white">Du Panda</h1>
+            <div class="flex items-center gap-3 mt-3">
+                <span class="h-px w-8 bg-[#B89146]/60"></span>
+                <p class="text-[11px] sm:text-xs font-bold tracking-[0.35em] uppercase text-[#D4B06A]">Perfumería Árabe</p>
+                <span class="h-px w-8 bg-[#B89146]/60"></span>
+            </div>
+        </div>
+
+        <a href="#catalogo" aria-label="Bajar al catálogo" class="absolute bottom-8 z-10 flex flex-col items-center gap-2 text-[#D4B06A] hover:text-white transition-colors cursor-pointer group">
             <span class="text-[10px] font-bold tracking-[0.32em] uppercase">Explorar Fragancias</span>
             <svg class="w-4 h-4 animate-float-slow" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
@@ -185,9 +195,9 @@
 
             <div class="space-y-2.5">
                 <p class="font-bold uppercase tracking-wider text-[11px] text-[#B89146]">Dirección</p>
-                <p class="text-[#171412] dark:text-neutral-200 font-semibold">Mercaderes 406 INT. 106</p>
+                <p class="text-[#171412] dark:text-neutral-200 font-semibold">Paseo Central • Arturo Ibáñez 105 (Jacobo Hunter, Arequipa)</p>
                 <div class="pt-0.5">
-                    <a href="https://www.google.com/maps/search/?api=1&query=Calle+Mercaderes+406,+Arequipa,+Peru" target="_blank" rel="noopener"
+                    <a href="https://www.google.com/maps/search/?api=1&query=Mall+Paseo+Central,+Arturo+Iba%C3%B1ez+105,+Jacobo+Hunter,+Arequipa,+Peru" target="_blank" rel="noopener"
                        class="inline-flex items-center gap-2 border border-[#171412] dark:border-[#B89146] px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-[#171412] hover:text-white dark:hover:bg-[#B89146] transition-colors">
                         <span>Ver en Google Maps</span>
                     </a>
@@ -197,7 +207,7 @@
             <div class="space-y-2.5">
                 <p class="font-bold uppercase tracking-wider text-[11px] text-[#B89146]">Atención directa</p>
                 <div class="flex flex-wrap gap-2.5 pt-1">
-                    <a href="https://wa.me/51987532146?text=Hola%20Du%20Panda%2C%20tengo%20una%20consulta%20sobre%20un%20perfume" target="_blank" rel="noopener"
+                    <a href="https://wa.me/51974379966?text=Hola%20Du%20Panda%2C%20tengo%20una%20consulta%20sobre%20un%20perfume" target="_blank" rel="noopener"
                        class="inline-flex items-center gap-2 border border-[#171412] dark:border-[#B89146] px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-[#171412] hover:text-white dark:hover:bg-[#B89146] transition-colors">
                         <span>WhatsApp</span>
                     </a>
@@ -260,7 +270,7 @@
                     <!-- Selector dinámico de presentación -->
                     <div class="mt-4">
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">1. Elige presentación (precio dinámico)</span>
-                        <div id="modal-variants" class="grid grid-cols-2 gap-2"></div>
+                        <div id="modal-variants" class="space-y-3"></div>
                     </div>
 
                     <!-- Cantidad -->
@@ -344,7 +354,7 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-[11px] font-semibold uppercase mb-1">Teléfono / Wpp <span id="tel-required-mark" class="text-red-500">*</span></label>
-                            <input id="chk-telefono" type="tel" placeholder="987 654 321" class="w-full border border-[#D8CEBE] dark:border-[#332C26] rounded-lg bg-transparent px-3 py-2 text-xs outline-none focus:border-[#B89146]">
+                            <input id="chk-telefono" type="tel" placeholder="974 379 966" class="w-full border border-[#D8CEBE] dark:border-[#332C26] rounded-lg bg-transparent px-3 py-2 text-xs outline-none focus:border-[#B89146]">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold uppercase mb-1">Entrega</label>
@@ -366,9 +376,9 @@
                     <div id="chk-tienda-wrapper" class="hidden bg-[#FAF7F2] dark:bg-[#1B1714] border border-[#E6DFD3] dark:border-[#2E2823] rounded-xl p-3 text-[11px] flex items-center justify-between gap-2">
                         <div>
                             <p class="font-bold uppercase text-[#171412] dark:text-white">Tienda Física Du Panda</p>
-                            <p class="text-neutral-600 dark:text-neutral-400 mt-0.5">Mercaderes 406 INT. 106 (Arequipa)</p>
+                            <p class="text-neutral-600 dark:text-neutral-400 mt-0.5">Paseo Central • (Jacobo Hunter, Arequipa)</p>
                         </div>
-                        <a href="https://www.google.com/maps/search/?api=1&query=Calle+Mercaderes+406,+Arequipa,+Peru" target="_blank" rel="noopener"
+                        <a href="https://www.google.com/maps/search/?api=1&query=Mall+Paseo+Central,+Arturo+Iba%C3%B1ez+105,+Jacobo+Hunter,+Arequipa,+Peru" target="_blank" rel="noopener"
                            class="shrink-0 border border-[#171412] dark:border-[#B89146] px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#171412] hover:text-white dark:hover:bg-[#B89146] transition-colors">
                             Mapa ↗
                         </a>
@@ -412,7 +422,7 @@
                             <span class="font-bold uppercase">Yape / Plin Du Panda:</span>
                             <button type="button" id="copy-yape-btn" class="text-[10px] font-bold uppercase text-[#B89146] underline cursor-pointer">Copiar número</button>
                         </div>
-                        <p class="font-mono text-xs font-bold" id="yape-number-text">987 532 146</p>
+                        <p class="font-mono text-xs font-bold" id="yape-number-text">974 379 966</p>
                         <p class="text-neutral-500 dark:text-neutral-400">Al darle a "Enviar Pedido", adjunta tu captura en WhatsApp para preparar tus fragancias.</p>
                     </div>
 

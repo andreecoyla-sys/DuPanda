@@ -1,10 +1,23 @@
 import json
-from decimal import Decimal
+import re
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.cache import cache
 from .models import Perfume, Presentacion, Pedido
+
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB máximo por imagen
+RATE_LIMIT_PEDIDOS = 5             # Máximo 5 pedidos por IP
+RATE_LIMIT_VENTANA_SEG = 60        # Cada 60 segundos
+
+
+def _obtener_ip_cliente(request):
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
 def catalogo_view(request):
@@ -52,19 +65,60 @@ def catalogo_view(request):
 @require_POST
 def registrar_pedido(request):
     try:
-        data = json.loads(request.body)
+        data = json.loads(request.body or '{}')
+
+        # 1. Honeypot anti-bots: si un bot llena el campo oculto, respondemos OK sin guardar
+        honeypot = str(data.get('website_url', '') or data.get('empresa_ref', '')).strip()
+        if honeypot:
+            return JsonResponse({'ok': True, 'pedido_id': 0})
+
+        # 2. Rate limiting por IP
+        ip = _obtener_ip_cliente(request)
+        cache_key = f"dupanda_pedido_rl_{ip}"
+        intentos = cache.get(cache_key, 0)
+        if intentos >= RATE_LIMIT_PEDIDOS:
+            return JsonResponse(
+                {'ok': False, 'error': 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.'},
+                status=429
+            )
+        cache.set(cache_key, intentos + 1, timeout=RATE_LIMIT_VENTANA_SEG)
+
+        # 3. Validación y limpieza de campos
+        cliente = str(data.get('cliente', '')).strip()[:120]
+        telefono = str(data.get('telefono', '')).strip()[:30]
+        tipo_entrega = str(data.get('tipo_entrega', '')).strip()[:40]
+        detalle_entrega = str(data.get('detalle_entrega', '')).strip()[:500]
+        metodo_pago = str(data.get('metodo_pago', '')).strip()[:40]
+        detalle_productos = str(data.get('detalle_productos', '')).strip()[:3000]
+
+        if not cliente or not telefono or not detalle_productos:
+            return JsonResponse({'ok': False, 'error': 'Datos del pedido incompletos.'}, status=400)
+
+        if not re.fullmatch(r'[\d\s+\-()]{6,25}', telefono):
+            return JsonResponse({'ok': False, 'error': 'Teléfono inválido.'}, status=400)
+
+        try:
+            total = Decimal(str(data.get('total', '0')))
+        except (InvalidOperation, ValueError):
+            return JsonResponse({'ok': False, 'error': 'Total inválido.'}, status=400)
+
+        if total <= 0 or total > Decimal('999999.99'):
+            return JsonResponse({'ok': False, 'error': 'Monto fuera de rango.'}, status=400)
+
         pedido = Pedido.objects.create(
-            cliente=data.get('cliente', ''),
-            telefono=data.get('telefono', ''),
-            tipo_entrega=data.get('tipo_entrega', ''),
-            detalle_entrega=data.get('detalle_entrega', ''),
-            metodo_pago=data.get('metodo_pago', ''),
-            detalle_productos=data.get('detalle_productos', ''),
-            total=data.get('total', 0),
+            cliente=cliente,
+            telefono=telefono,
+            tipo_entrega=tipo_entrega,
+            detalle_entrega=detalle_entrega,
+            metodo_pago=metodo_pago,
+            detalle_productos=detalle_productos,
+            total=total,
         )
         return JsonResponse({'ok': True, 'pedido_id': pedido.id})
-    except Exception as e:
-        return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+    except json.JSONDecodeError:
+        return JsonResponse({'ok': False, 'error': 'JSON inválido.'}, status=400)
+    except Exception:
+        return JsonResponse({'ok': False, 'error': 'No se pudo registrar el pedido.'}, status=400)
 
 
 # ============================================================
@@ -128,23 +182,28 @@ def panel_guardar_perfume(request):
     else:
         perfume = Perfume()
 
-    perfume.marca = request.POST.get('marca', '').strip()
-    perfume.nombre = request.POST.get('nombre', '').strip()
+    perfume.marca = request.POST.get('marca', '').strip()[:80]
+    perfume.nombre = request.POST.get('nombre', '').strip()[:150]
     perfume.genero = request.POST.get('genero', 'UNISEX')
-    perfume.etiqueta = request.POST.get('etiqueta', 'NUEVO').strip()
-    perfume.stock = int(request.POST.get('stock') or 0)
+    perfume.etiqueta = request.POST.get('etiqueta', 'NUEVO').strip()[:30]
+    try:
+        perfume.stock = max(0, int(request.POST.get('stock') or 0))
+    except ValueError:
+        perfume.stock = 0
     perfume.descripcion = request.POST.get('descripcion', '').strip()
-    perfume.notas_salida = request.POST.get('notas_salida', '').strip()
-    perfume.notas_corazon = request.POST.get('notas_corazon', '').strip()
-    perfume.notas_fondo = request.POST.get('notas_fondo', '').strip()
+    perfume.notas_salida = request.POST.get('notas_salida', '').strip()[:255]
+    perfume.notas_corazon = request.POST.get('notas_corazon', '').strip()[:255]
+    perfume.notas_fondo = request.POST.get('notas_fondo', '').strip()[:255]
     perfume.activo = request.POST.get('activo') == 'on'
 
-    if request.FILES.get('imagen'):
-        perfume.imagen = request.FILES['imagen']
+    archivo_img = request.FILES.get('imagen')
+    if archivo_img:
+        if archivo_img.size > MAX_UPLOAD_BYTES:
+            return redirect('panel')
+        perfume.imagen = archivo_img
 
     perfume.save()
 
-    # Guardar las 4 presentaciones (Frasco, 10 ml, 20 ml, 30 ml)
     config_presentaciones = [
         ('FRASCO', 'Frasco 100 ml', 'precio_frasco', 'anterior_frasco'),
         ('10 ML', 'Decant 10 ml', 'precio_10', 'anterior_10'),
@@ -157,14 +216,27 @@ def panel_guardar_perfume(request):
         val_ant = request.POST.get(campo_ant, '').strip()
 
         if val_precio:
+            try:
+                precio_dec = Decimal(val_precio)
+                if precio_dec < 0:
+                    continue
+            except InvalidOperation:
+                continue
+
             pres, _ = Presentacion.objects.get_or_create(
                 perfume=perfume,
                 tipo=tipo,
-                defaults={'etiqueta_visible': etiqueta_vis, 'precio': Decimal(val_precio)}
+                defaults={'etiqueta_visible': etiqueta_vis, 'precio': precio_dec}
             )
             pres.etiqueta_visible = etiqueta_vis
-            pres.precio = Decimal(val_precio)
-            pres.precio_anterior = Decimal(val_ant) if val_ant else None
+            pres.precio = precio_dec
+            if val_ant:
+                try:
+                    pres.precio_anterior = Decimal(val_ant)
+                except InvalidOperation:
+                    pres.precio_anterior = None
+            else:
+                pres.precio_anterior = None
             pres.disponible = True
             pres.save()
         else:
@@ -177,7 +249,7 @@ def panel_guardar_perfume(request):
 @require_POST
 def panel_actualizar_stock(request, perfume_id):
     perfume = get_object_or_404(Perfume, id=perfume_id)
-    data = json.loads(request.body)
+    data = json.loads(request.body or '{}')
     nuevo_stock = max(0, int(data.get('stock', 0)))
     perfume.stock = nuevo_stock
     perfume.save(update_fields=['stock'])
@@ -205,7 +277,7 @@ def panel_borrar_perfume(request, perfume_id):
 @require_POST
 def panel_estado_pedido(request, pedido_id):
     pedido = get_object_or_404(Pedido, id=pedido_id)
-    data = json.loads(request.body)
+    data = json.loads(request.body or '{}')
     pedido.estado = data.get('estado', 'PENDIENTE')
     pedido.save(update_fields=['estado'])
     return JsonResponse({'ok': True})
