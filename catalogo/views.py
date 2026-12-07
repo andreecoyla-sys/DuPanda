@@ -49,7 +49,7 @@ def catalogo_view(request):
             'gender': p.genero,
             'badge': p.etiqueta.upper() if p.etiqueta else 'NUEVO',
             'stock': p.stock,
-            'image': p.imagen.url if p.imagen else '',
+            'image': p.imagen_url,
             'description': p.descripcion,
             'notes': {
                 'top': p.notas_salida or 'Consultar notas',
@@ -150,7 +150,7 @@ def panel_view(request):
             'etiqueta': p.etiqueta,
             'stock': p.stock,
             'activo': p.activo,
-            'imagen': p.imagen.url if p.imagen else '',
+            'imagen': p.imagen_url,
             'descripcion': p.descripcion,
             'notas_salida': p.notas_salida,
             'notas_corazon': p.notas_corazon,
@@ -200,7 +200,7 @@ def panel_guardar_perfume(request):
     if archivo_img:
         if archivo_img.size > MAX_UPLOAD_BYTES:
             return redirect('panel')
-        perfume.imagen = archivo_img
+        perfume.imagen = perfume.procesar_y_guardar_imagen(archivo_img)
 
     perfume.save()
 

@@ -1,8 +1,41 @@
 import os
+import uuid
 from io import BytesIO
+from urllib.parse import quote
+import requests
+from django.conf import settings
 from django.db import models
-from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
+
+
+def _subir_a_supabase(ruta_relativa: str, contenido_bytes: bytes, content_type: str = 'image/webp') -> bool:
+    if not settings.USE_SUPABASE_STORAGE:
+        return False
+    ruta_limpia = ruta_relativa.lstrip('/')
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/{settings.SUPABASE_BUCKET}/{quote(ruta_limpia)}"
+    headers = {
+        'Authorization': f"Bearer {settings.SUPABASE_SERVICE_KEY}",
+        'apikey': settings.SUPABASE_SERVICE_KEY,
+        'Content-Type': content_type,
+        'x-upsert': 'true',
+    }
+    resp = requests.post(url, data=contenido_bytes, headers=headers, timeout=20)
+    return resp.status_code in (200, 201)
+
+
+def _borrar_de_supabase(ruta_relativa: str) -> None:
+    if not settings.USE_SUPABASE_STORAGE or not ruta_relativa:
+        return
+    ruta_limpia = ruta_relativa.lstrip('/')
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/{settings.SUPABASE_BUCKET}/{quote(ruta_limpia)}"
+    headers = {
+        'Authorization': f"Bearer {settings.SUPABASE_SERVICE_KEY}",
+        'apikey': settings.SUPABASE_SERVICE_KEY,
+    }
+    try:
+        requests.delete(url, headers=headers, timeout=15)
+    except Exception:
+        pass
 
 
 class Perfume(models.Model):
@@ -17,7 +50,7 @@ class Perfume(models.Model):
     nombre = models.CharField(max_length=150)
     genero = models.CharField(max_length=15, choices=GENERO_CHOICES, default='UNISEX')
     etiqueta = models.CharField(max_length=30, default='NUEVO', blank=True, help_text="Ej: TOP VENTAS, VIRAL, CLÁSICO")
-    imagen = models.ImageField(upload_to='perfumes/')
+    imagen = models.CharField(max_length=255, blank=True, help_text="Ruta relativa de la imagen optimizada")
     stock = models.PositiveIntegerField(default=10, help_text="Unidades disponibles")
     descripcion = models.TextField(blank=True)
 
@@ -37,70 +70,86 @@ class Perfume(models.Model):
     def __str__(self):
         return f"{self.marca} - {self.nombre}"
 
-    def _optimizar_imagen(self):
+    @property
+    def imagen_url(self) -> str:
         if not self.imagen:
-            return
-        try:
-            self.imagen.seek(0)
-            img = Image.open(self.imagen)
-            img = ImageOps.exif_transpose(img)
+            return ''
+        if str(self.imagen).startswith(('http://', 'https://')):
+            return str(self.imagen)
+        ruta_limpia = str(self.imagen).lstrip('/')
+        if settings.USE_SUPABASE_STORAGE:
+            return f"{settings.SUPABASE_URL}/storage/v1/object/public/{settings.SUPABASE_BUCKET}/{quote(ruta_limpia)}"
+        return f"{settings.MEDIA_URL}{ruta_limpia}"
 
-            if img.mode not in ("RGB", "RGBA"):
-                img = img.convert("RGB")
+    def procesar_y_guardar_imagen(self, archivo_subido) -> str:
+        img = Image.open(archivo_subido)
+        img = ImageOps.exif_transpose(img)
 
-            max_width = 1000
-            if img.width > max_width:
-                ratio = max_width / float(img.width)
-                new_height = int(img.height * ratio)
-                img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
+        if img.mode not in ('RGB', 'RGBA'):
+            img = img.convert('RGB')
 
-            buffer = BytesIO()
-            if img.mode == "RGBA":
-                img.save(buffer, format="WEBP", quality=78, method=6)
-                ext = ".webp"
-            else:
-                img.save(buffer, format="WEBP", quality=78, method=6)
-                ext = ".webp"
+        max_width = 1000
+        if img.width > max_width:
+            ratio = max_width / float(img.width)
+            new_height = int(img.height * ratio)
+            img = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
 
-            base_name = os.path.splitext(os.path.basename(self.imagen.name or "perfume"))[0]
-            new_filename = f"{base_name}{ext}"
-            self.imagen.save(new_filename, ContentFile(buffer.getvalue()), save=False)
-        except Exception:
-            pass
+        buffer = BytesIO()
+        img.save(buffer, format='WEBP', quality=78, method=6)
+        data_bytes = buffer.getvalue()
+
+        nombre_base = os.path.splitext(os.path.basename(getattr(archivo_subido, 'name', 'perfume')))[0]
+        nombre_seguro = "".join(c if c.isalnum() or c in ('-', '_') else '_' for c in nombre_base)[:40] or 'perfume'
+        ruta_relativa = f"perfumes/{nombre_seguro}_{uuid.uuid4().hex[:8]}.webp"
+
+        if settings.USE_SUPABASE_STORAGE:
+            ok = _subir_a_supabase(ruta_relativa, data_bytes, 'image/webp')
+            if not ok:
+                raise RuntimeError("No se pudo subir la imagen a Supabase Storage.")
+        else:
+            destino_local = os.path.join(settings.MEDIA_ROOT, ruta_relativa)
+            os.makedirs(os.path.dirname(destino_local), exist_ok=True)
+            with open(destino_local, 'wb') as f:
+                f.write(data_bytes)
+
+        return ruta_relativa
 
     def save(self, *args, **kwargs):
-        old_imagen = None
-        imagen_cambiada = False
-
+        imagen_anterior = None
         if self.pk:
             try:
-                old_obj = Perfume.objects.get(pk=self.pk)
-                old_imagen = old_obj.imagen
-                imagen_cambiada = bool(self.imagen and old_imagen and self.imagen.name != old_imagen.name)
+                ant = Perfume.objects.get(pk=self.pk)
+                if ant.imagen and ant.imagen != self.imagen:
+                    imagen_anterior = ant.imagen
             except Perfume.DoesNotExist:
                 pass
 
-        if self.imagen and (not self.pk or imagen_cambiada):
-            self._optimizar_imagen()
-
         super().save(*args, **kwargs)
 
-        if imagen_cambiada and old_imagen:
-            try:
-                if os.path.isfile(old_imagen.path):
-                    os.remove(old_imagen.path)
-            except Exception:
-                pass
+        if imagen_anterior:
+            if settings.USE_SUPABASE_STORAGE:
+                _borrar_de_supabase(imagen_anterior)
+            else:
+                ruta_local = os.path.join(settings.MEDIA_ROOT, str(imagen_anterior).lstrip('/'))
+                if os.path.isfile(ruta_local):
+                    try:
+                        os.remove(ruta_local)
+                    except Exception:
+                        pass
 
     def delete(self, *args, **kwargs):
-        old_imagen = self.imagen
+        ruta_img = self.imagen
         super().delete(*args, **kwargs)
-        if old_imagen:
-            try:
-                if os.path.isfile(old_imagen.path):
-                    os.remove(old_imagen.path)
-            except Exception:
-                pass
+        if ruta_img:
+            if settings.USE_SUPABASE_STORAGE:
+                _borrar_de_supabase(ruta_img)
+            else:
+                ruta_local = os.path.join(settings.MEDIA_ROOT, str(ruta_img).lstrip('/'))
+                if os.path.isfile(ruta_local):
+                    try:
+                        os.remove(ruta_local)
+                    except Exception:
+                        pass
 
 
 class Presentacion(models.Model):
