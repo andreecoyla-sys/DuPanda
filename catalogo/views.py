@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.cache import cache
-from .models import Perfume, Presentacion, Pedido
+from .models import Perfume, Presentacion, Pedido, Categoria
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB máximo por imagen
 RATE_LIMIT_PEDIDOS = 5             # Máximo 5 pedidos por IP
@@ -20,8 +20,15 @@ def _obtener_ip_cliente(request):
     return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
+def _nombre_categoria_perfume(perfume):
+    if perfume.categoria and perfume.categoria.activo:
+        return perfume.categoria.nombre.upper()
+    return (perfume.genero or 'UNISEX').upper()
+
+
 def catalogo_view(request):
-    perfumes_qs = Perfume.objects.filter(activo=True).prefetch_related('presentaciones')
+    perfumes_qs = Perfume.objects.filter(activo=True).select_related('categoria').prefetch_related('presentaciones')
+    categorias_qs = Categoria.objects.filter(activo=True)
     productos_data = []
 
     for p in perfumes_qs:
@@ -29,7 +36,8 @@ def catalogo_view(request):
         for pres in p.presentaciones.filter(disponible=True):
             variantes.append({
                 'label': pres.etiqueta_visible,
-                'short': pres.tipo,
+                'short': pres.tipo.upper(),
+                'isDecant': pres.es_decant or ('ML' in pres.tipo.upper() and 'FRASCO' not in pres.tipo.upper()),
                 'price': float(pres.precio),
                 'oldPrice': float(pres.precio_anterior) if pres.precio_anterior else None,
             })
@@ -38,15 +46,18 @@ def catalogo_view(request):
             variantes.append({
                 'label': 'Frasco 100 ml',
                 'short': 'FRASCO',
+                'isDecant': False,
                 'price': 0.0,
                 'oldPrice': None,
             })
 
+        cat_label = _nombre_categoria_perfume(p)
         productos_data.append({
             'id': p.id,
             'brand': p.marca.upper(),
             'name': p.nombre,
-            'gender': p.genero,
+            'gender': cat_label,
+            'category': cat_label,
             'badge': p.etiqueta.upper() if p.etiqueta else 'NUEVO',
             'stock': p.stock,
             'image': p.imagen_url,
@@ -59,7 +70,15 @@ def catalogo_view(request):
             'variants': variantes,
         })
 
-    return render(request, 'catalogo/index.html', {'productos_data': productos_data})
+    categorias_list = [
+        {'id': c.id, 'nombre': c.nombre.upper(), 'slug': c.slug, 'orden': c.orden}
+        for c in categorias_qs
+    ]
+
+    return render(request, 'catalogo/index.html', {
+        'productos_data': productos_data,
+        'categorias_data': categorias_list,
+    })
 
 
 @require_POST
@@ -67,12 +86,10 @@ def registrar_pedido(request):
     try:
         data = json.loads(request.body or '{}')
 
-        # 1. Honeypot anti-bots: si un bot llena el campo oculto, respondemos OK sin guardar
         honeypot = str(data.get('website_url', '') or data.get('empresa_ref', '')).strip()
         if honeypot:
             return JsonResponse({'ok': True, 'pedido_id': 0})
 
-        # 2. Rate limiting por IP
         ip = _obtener_ip_cliente(request)
         cache_key = f"dupanda_pedido_rl_{ip}"
         intentos = cache.get(cache_key, 0)
@@ -83,7 +100,6 @@ def registrar_pedido(request):
             )
         cache.set(cache_key, intentos + 1, timeout=RATE_LIMIT_VENTANA_SEG)
 
-        # 3. Validación y limpieza de campos
         cliente = str(data.get('cliente', '')).strip()[:120]
         telefono = str(data.get('telefono', '')).strip()[:30]
         tipo_entrega = str(data.get('tipo_entrega', '')).strip()[:40]
@@ -126,27 +142,52 @@ def registrar_pedido(request):
 # ============================================================
 @staff_member_required(login_url='/admin/login/')
 def panel_view(request):
-    perfumes_qs = Perfume.objects.all().prefetch_related('presentaciones')
+    perfumes_qs = Perfume.objects.all().select_related('categoria').prefetch_related('presentaciones')
     pedidos_qs = Pedido.objects.all()
+    categorias_qs = Categoria.objects.all()
+
+    categorias_list = [
+        {
+            'id': c.id,
+            'nombre': c.nombre,
+            'slug': c.slug,
+            'orden': c.orden,
+            'activo': c.activo,
+        }
+        for c in categorias_qs
+    ]
 
     perfumes_list = []
     for p in perfumes_qs:
+        presentaciones_list = []
         precios_map = {}
         for pres in p.presentaciones.all():
-            precios_map[pres.tipo] = {
+            tipo_upper = pres.tipo.upper()
+            es_dec = pres.es_decant or ('ML' in tipo_upper and 'FRASCO' not in tipo_upper)
+            item_pres = {
+                'tipo': tipo_upper,
+                'etiqueta_visible': pres.etiqueta_visible,
+                'es_decant': es_dec,
                 'precio': float(pres.precio),
-                'anterior': float(pres.precio_anterior) if pres.precio_anterior else '',
+                'anterior': float(pres.precio_anterior) if pres.precio_anterior is not None else '',
                 'disponible': pres.disponible,
             }
+            presentaciones_list.append(item_pres)
+            precios_map[tipo_upper] = item_pres
 
-        precio_principal = precios_map.get('FRASCO', {}).get('precio', 0.0)
-        presentaciones_activas = [k for k, v in precios_map.items() if v.get('disponible')]
+        frasco_item = next((x for x in presentaciones_list if x['tipo'] == 'FRASCO'), None)
+        precio_principal = frasco_item['precio'] if frasco_item else (
+            presentaciones_list[0]['precio'] if presentaciones_list else 0.0
+        )
+        presentaciones_activas = [x['tipo'] for x in presentaciones_list if x['disponible']]
+        cat_nombre = _nombre_categoria_perfume(p)
 
         perfumes_list.append({
             'id': p.id,
             'marca': p.marca,
             'nombre': p.nombre,
-            'genero': p.genero,
+            'genero': cat_nombre,
+            'categoria_id': p.categoria_id,
             'etiqueta': p.etiqueta,
             'stock': p.stock,
             'activo': p.activo,
@@ -157,6 +198,7 @@ def panel_view(request):
             'notas_fondo': p.notas_fondo,
             'precio_principal': precio_principal,
             'presentaciones_texto': ', '.join(presentaciones_activas) if presentaciones_activas else 'FRASCO',
+            'presentaciones_list': presentaciones_list,
             'precios_map': precios_map,
         })
 
@@ -165,12 +207,55 @@ def panel_view(request):
 
     context = {
         'perfumes_data': perfumes_list,
+        'categorias_data': categorias_list,
+        'categorias': categorias_qs,
         'pedidos': pedidos_qs,
         'pedidos_pendientes': pedidos_pendientes,
         'publicados_count': publicados_count,
         'total_count': perfumes_qs.count(),
     }
     return render(request, 'catalogo/panel.html', context)
+
+
+@staff_member_required(login_url='/admin/login/')
+@require_POST
+def panel_guardar_categoria(request):
+    cat_id = request.POST.get('categoria_id', '').strip()
+    nombre = request.POST.get('nombre', '').strip()[:60]
+    try:
+        orden = max(1, int(request.POST.get('orden') or 1))
+    except ValueError:
+        orden = 1
+    activo = request.POST.get('activo') == 'on'
+
+    if nombre:
+        if cat_id:
+            cat = get_object_or_404(Categoria, id=cat_id)
+            cat.nombre = nombre
+            cat.orden = orden
+            cat.activo = activo
+            cat.save()
+        else:
+            cat, created = Categoria.objects.get_or_create(
+                nombre__iexact=nombre,
+                defaults={'nombre': nombre, 'orden': orden, 'activo': activo}
+            )
+            if not created:
+                cat.nombre = nombre
+                cat.orden = orden
+                cat.activo = activo
+                cat.save()
+
+    return redirect('panel')
+
+
+@staff_member_required(login_url='/admin/login/')
+@require_POST
+def panel_toggle_categoria(request, categoria_id):
+    cat = get_object_or_404(Categoria, id=categoria_id)
+    cat.activo = not cat.activo
+    cat.save(update_fields=['activo'])
+    return JsonResponse({'ok': True, 'activo': cat.activo})
 
 
 @staff_member_required(login_url='/admin/login/')
@@ -184,7 +269,19 @@ def panel_guardar_perfume(request):
 
     perfume.marca = request.POST.get('marca', '').strip()[:80]
     perfume.nombre = request.POST.get('nombre', '').strip()[:150]
-    perfume.genero = request.POST.get('genero', 'UNISEX')
+
+    categoria_id = request.POST.get('categoria_id', '').strip()
+    if categoria_id:
+        cat_obj = Categoria.objects.filter(id=categoria_id).first()
+        perfume.categoria = cat_obj
+        if cat_obj:
+            upper_cat = cat_obj.nombre.upper()
+            if upper_cat in dict(Perfume.GENERO_CHOICES):
+                perfume.genero = upper_cat
+    else:
+        genero_val = request.POST.get('genero', 'UNISEX').strip().upper()
+        perfume.genero = genero_val if genero_val in dict(Perfume.GENERO_CHOICES) else 'UNISEX'
+
     perfume.etiqueta = request.POST.get('etiqueta', 'NUEVO').strip()[:30]
     try:
         perfume.stock = max(0, int(request.POST.get('stock') or 0))
@@ -204,43 +301,52 @@ def panel_guardar_perfume(request):
 
     perfume.save()
 
-    config_presentaciones = [
-        ('FRASCO', 'Frasco 100 ml', 'precio_frasco', 'anterior_frasco'),
-        ('10 ML', 'Decant 10 ml', 'precio_10', 'anterior_10'),
-        ('20 ML', 'Decant 20 ml', 'precio_20', 'anterior_20'),
-        ('30 ML', 'Decant 30 ml', 'precio_30', 'anterior_30'),
-    ]
+    tipos_list = request.POST.getlist('pres_tipo')
+    etiquetas_list = request.POST.getlist('pres_etiqueta')
+    precios_list = request.POST.getlist('pres_precio')
+    anteriores_list = request.POST.getlist('pres_anterior')
+    decant_flags = request.POST.getlist('pres_es_decant_idx')
 
-    for tipo, etiqueta_vis, campo_precio, campo_ant in config_presentaciones:
-        val_precio = request.POST.get(campo_precio, '').strip()
-        val_ant = request.POST.get(campo_ant, '').strip()
+    perfume.presentaciones.all().delete()
 
-        if val_precio:
-            try:
-                precio_dec = Decimal(val_precio)
-                if precio_dec < 0:
-                    continue
-            except InvalidOperation:
+    for idx, raw_precio in enumerate(precios_list):
+        val_precio = (raw_precio or '').strip()
+        if not val_precio:
+            continue
+        try:
+            precio_dec = Decimal(val_precio)
+            if precio_dec < 0:
                 continue
+        except InvalidOperation:
+            continue
 
-            pres, _ = Presentacion.objects.get_or_create(
-                perfume=perfume,
-                tipo=tipo,
-                defaults={'etiqueta_visible': etiqueta_vis, 'precio': precio_dec}
-            )
-            pres.etiqueta_visible = etiqueta_vis
-            pres.precio = precio_dec
-            if val_ant:
-                try:
-                    pres.precio_anterior = Decimal(val_ant)
-                except InvalidOperation:
-                    pres.precio_anterior = None
-            else:
-                pres.precio_anterior = None
-            pres.disponible = True
-            pres.save()
-        else:
-            Presentacion.objects.filter(perfume=perfume, tipo=tipo).delete()
+        raw_tipo = (tipos_list[idx] if idx < len(tipos_list) else '').strip().upper()[:30]
+        if not raw_tipo:
+            continue
+
+        raw_etiqueta = (etiquetas_list[idx] if idx < len(etiquetas_list) else '').strip()[:50]
+        if not raw_etiqueta:
+            raw_etiqueta = 'Frasco 100 ml' if raw_tipo == 'FRASCO' else f"Decant {raw_tipo}"
+
+        raw_ant = (anteriores_list[idx] if idx < len(anteriores_list) else '').strip()
+        precio_ant_dec = None
+        if raw_ant:
+            try:
+                precio_ant_dec = Decimal(raw_ant)
+            except InvalidOperation:
+                precio_ant_dec = None
+
+        es_dec = str(idx) in decant_flags or ('ML' in raw_tipo and 'FRASCO' not in raw_tipo)
+
+        Presentacion.objects.create(
+            perfume=perfume,
+            tipo=raw_tipo,
+            etiqueta_visible=raw_etiqueta,
+            es_decant=es_dec,
+            precio=precio_dec,
+            precio_anterior=precio_ant_dec,
+            disponible=True,
+        )
 
     return redirect('panel')
 

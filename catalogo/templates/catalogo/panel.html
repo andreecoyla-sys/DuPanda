@@ -25,13 +25,11 @@
 </head>
 <body class="bg-[#FAF7F2] text-[#171412] antialiased min-h-screen">
 
-    <!-- TOAST DE CONFIRMACIÓN RÁPIDA -->
     <div id="toast-box" class="fixed bottom-5 right-5 z-[70] hidden items-center gap-2.5 bg-[#171412] text-white px-4 py-3 rounded-xl shadow-xl border border-[#B89146]/40 text-xs font-semibold">
         <span class="w-2 h-2 rounded-full bg-[#B89146]"></span>
         <span id="toast-msg">Cambios guardados</span>
     </div>
 
-    <!-- BARRA SUPERIOR -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E6DFD3]">
         <div class="max-w-[1380px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -57,8 +55,13 @@
                     <span>← Volver a Perfumes</span>
                 </button>
 
+                <button type="button" onclick="openCategoriaModal()"
+                        class="inline-flex items-center gap-1.5 border border-[#E6DFD3] bg-white hover:border-[#B89146] px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">
+                    <span>Categorías</span>
+                </button>
+
                 <a href="{% url 'catalogo' %}" target="_blank"
-                   class="inline-flex items-center gap-1.5 border border-[#E6DFD3] bg-white hover:border-[#B89146] px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">
+                   class="hidden sm:inline-flex items-center gap-1.5 border border-[#E6DFD3] bg-white hover:border-[#B89146] px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">
                     <span>Ver Tienda ↗</span>
                 </a>
 
@@ -71,10 +74,7 @@
         </div>
     </header>
 
-    <!-- VISTA 1: INVENTARIO DE PERFUMES -->
     <main id="view-inventario" class="max-w-[1380px] mx-auto px-4 sm:px-8 py-7">
-
-        <!-- TARJETAS KPI RESUMEN -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-7">
             <div class="bg-white border border-[#E6DFD3] rounded-2xl p-4">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">En Tienda</p>
@@ -109,16 +109,8 @@
             </div>
         </div>
 
-        <!-- BARRA DE FILTROS Y BUSCADOR -->
         <div class="bg-white border border-[#E6DFD3] rounded-2xl p-3.5 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-                <button data-cat="ALL" class="panel-cat-btn bg-[#171412] text-white px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Todos</button>
-                <button data-cat="HOMBRE" class="panel-cat-btn bg-[#FAF7F2] text-neutral-600 hover:text-[#171412] px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Hombre</button>
-                <button data-cat="MUJER" class="panel-cat-btn bg-[#FAF7F2] text-neutral-600 hover:text-[#171412] px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Mujer</button>
-                <button data-cat="UNISEX" class="panel-cat-btn bg-[#FAF7F2] text-neutral-600 hover:text-[#171412] px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Unisex</button>
-                <button data-cat="NIÑO" class="panel-cat-btn bg-[#FAF7F2] text-neutral-600 hover:text-[#171412] px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Niño</button>
-                <button data-cat="DECANTS" class="panel-cat-btn bg-[#FAF7F2] text-[#B89146] px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Con Decants</button>
-            </div>
+            <div id="panel-category-filters" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"></div>
 
             <div class="relative w-full lg:w-80">
                 <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -129,15 +121,13 @@
             </div>
         </div>
 
-        <!-- GRILLA DE INVENTARIO -->
         <div id="panel-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-        <!-- ESTADO VACÍO DIDÁCTICO -->
         <div id="panel-empty" class="hidden bg-white border border-dashed border-[#D8CEBE] rounded-2xl py-16 px-4 text-center max-w-xl mx-auto">
             <div class="w-12 h-12 rounded-2xl bg-[#FAF7F2] border border-[#E6DFD3] text-[#B89146] flex items-center justify-center mx-auto mb-3 text-xl font-bold">+</div>
             <p class="font-serif text-2xl font-bold text-[#171412]">Tu vitrina está lista para empezar</p>
             <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">
-                Agrega tu primer perfume árabe con su foto, stock y precios de frasco o decants (10, 20 y 30 ml). Aparecerá al instante en la tienda.
+                Agrega tu primer perfume árabe con su foto, stock y presentaciones o decants a medida. Aparecerá al instante en la tienda.
             </p>
             <button type="button" onclick="openPerfumeFormModal()"
                     class="mt-5 bg-[#171412] hover:bg-[#B89146] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
@@ -146,7 +136,6 @@
         </div>
     </main>
 
-    <!-- VISTA 2: PEDIDOS RECIBIDOS -->
     <section id="view-pedidos" class="hidden max-w-[1380px] mx-auto px-4 sm:px-8 py-8">
         <div class="mb-6">
             <h2 class="font-serif text-2xl font-bold text-[#171412]">Pedidos de Clientes</h2>
@@ -186,10 +175,60 @@
         </div>
     </section>
 
-    <!-- MODAL DIDÁCTICO CON VISTA PREVIA EN VIVO -->
+    <!-- MODAL GESTOR DE CATEGORÍAS -->
+    <div id="categoria-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-[3px] overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-5">
+        <div class="bg-white border border-[#E6DFD3] rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-[#FAF7F2] border-b border-[#E6DFD3] flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B89146]">ORGANIZACIÓN DEL CATÁLOGO</span>
+                    <h3 id="cat-modal-title" class="font-serif text-2xl font-bold text-[#171412] leading-tight">Agregar o Editar Categorías</h3>
+                </div>
+                <button type="button" onclick="closeCategoriaModal()" class="w-8 h-8 rounded-full bg-white border border-[#E6DFD3] hover:bg-[#171412] hover:text-white flex items-center justify-center transition-colors cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+                <form method="POST" action="{% url 'panel_guardar_categoria' %}" class="md:col-span-6 space-y-3.5 text-xs">
+                    {% csrf_token %}
+                    <input type="hidden" name="categoria_id" id="cat-form-id">
+
+                    <div class="flex items-center justify-between">
+                        <span id="cat-form-mode" class="text-[11px] font-extrabold uppercase tracking-wider text-[#171412]">Nueva Categoría</span>
+                        <button type="button" onclick="resetCategoriaForm()" class="text-[10px] font-bold text-[#B89146] hover:underline cursor-pointer">Limpiar / Nueva</button>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-[11px] text-neutral-600 mb-1">Nombre de la Categoría *</label>
+                        <input type="text" name="nombre" id="cat-form-nombre" required placeholder="Ej: Árabe Intenso o Sets"
+                               class="w-full border border-[#E6DFD3] rounded-xl px-3 py-2 outline-none focus:border-[#B89146]">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-[11px] text-neutral-600 mb-1">Orden en barra</label>
+                        <input type="number" name="orden" id="cat-form-orden" value="1" min="1"
+                               class="w-full border border-[#E6DFD3] rounded-xl px-3 py-2 outline-none focus:border-[#B89146]">
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 cursor-pointer font-bold select-none pt-1">
+                        <input type="checkbox" name="activo" id="cat-form-activo" checked class="w-4 h-4 accent-[#B89146]">
+                        <span>Visible en filtros y formulario</span>
+                    </label>
+
+                    <button type="submit" class="w-full bg-[#171412] hover:bg-[#B89146] text-white py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer">
+                        Guardar Categoría →
+                    </button>
+                </form>
+
+                <div class="md:col-span-6 space-y-2.5">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Categorías actuales (toca Editar)</p>
+                    <div id="cat-list-box" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PERFUME -->
     <div id="perfume-form-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-[3px] overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-5">
         <div class="bg-white border border-[#E6DFD3] rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-auto">
-            <!-- Cabecera Modal -->
             <div class="px-6 py-4 bg-[#FAF7F2] border-b border-[#E6DFD3] flex items-center justify-between">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B89146]">FICHA DE PRODUCTO</span>
@@ -203,10 +242,7 @@
                 {% csrf_token %}
                 <input type="hidden" name="perfume_id" id="form-perfume-id">
 
-                <!-- COLUMNA IZQUIERDA: FORMULARIO GUIADO POR PASOS (8 cols) -->
                 <div class="lg:col-span-8 p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto">
-
-                    <!-- PASO 1 -->
                     <div class="space-y-3">
                         <div class="flex items-center gap-2">
                             <span class="w-5 h-5 rounded-full bg-[#171412] text-white text-[10px] font-bold flex items-center justify-center">1</span>
@@ -218,7 +254,6 @@
                                 <label class="block font-bold text-[11px] text-neutral-600 mb-1">Casa / Marca *</label>
                                 <input type="text" name="marca" id="form-marca" required placeholder="Ej: Lattafa" oninput="updateLivePreview()"
                                        class="w-full border border-[#E6DFD3] rounded-xl px-3 py-2 outline-none focus:border-[#B89146]">
-                                <!-- Chips rápidos de marca -->
                                 <div class="flex flex-wrap gap-1 mt-1.5">
                                     <button type="button" onclick="setQuickValue('form-marca', 'Lattafa')" class="px-2 py-0.5 rounded bg-[#FAF7F2] hover:bg-[#B89146] hover:text-white border border-[#E6DFD3] text-[10px] font-semibold cursor-pointer">Lattafa</button>
                                     <button type="button" onclick="setQuickValue('form-marca', 'Armaf')" class="px-2 py-0.5 rounded bg-[#FAF7F2] hover:bg-[#B89146] hover:text-white border border-[#E6DFD3] text-[10px] font-semibold cursor-pointer">Armaf</button>
@@ -237,13 +272,14 @@
 
                         <div class="grid grid-cols-3 gap-3 text-xs">
                             <div>
-                                <label class="block font-bold text-[11px] text-neutral-600 mb-1">Género</label>
-                                <select name="genero" id="form-genero" onchange="updateLivePreview()"
+                                <label class="block font-bold text-[11px] text-neutral-600 mb-1">Categoría</label>
+                                <select name="categoria_id" id="form-categoria" onchange="updateLivePreview()"
                                         class="w-full border border-[#E6DFD3] rounded-xl px-2.5 py-2 bg-white outline-none focus:border-[#B89146]">
-                                    <option value="HOMBRE">Hombre</option>
-                                    <option value="MUJER">Mujer</option>
-                                    <option value="UNISEX" selected>Unisex</option>
-                                    <option value="NIÑO">Niño</option>
+                                    {% for cat in categorias %}
+                                        {% if cat.activo %}
+                                        <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                                        {% endif %}
+                                    {% endfor %}
                                 </select>
                             </div>
                             <div>
@@ -263,41 +299,22 @@
                         </div>
                     </div>
 
-                    <!-- PASO 2 -->
                     <div class="space-y-2.5 pt-3 border-t border-[#F0EAE0]">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-5 h-5 rounded-full bg-[#171412] text-white text-[10px] font-bold flex items-center justify-center">2</span>
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#171412]">Precios por Presentación (Soles)</h4>
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#171412]">Presentaciones, ML y Decants (Soles)</h4>
                             </div>
-                            <span class="text-[10px] text-neutral-400">Deja vacío si no vendes ese decant</span>
+                            <button type="button" onclick="addPresentacionRow()"
+                                    class="px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-[#B89146] hover:text-white border border-[#E6DFD3] text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors">
+                                + Agregar ml / decant
+                            </button>
                         </div>
+                        <p class="text-[10px] text-neutral-400">Edita el código/ml (ej. <strong class="text-neutral-600">15 ML</strong>, <strong class="text-neutral-600">50 ML</strong>, <strong class="text-neutral-600">FRASCO</strong>), etiqueta y precio. Marca <strong class="text-neutral-600">D</strong> si es decant.</p>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs bg-[#FAF7F2] p-3 rounded-xl border border-[#E6DFD3]">
-                            <div>
-                                <label class="block font-bold text-[11px] text-[#171412] mb-1">Frasco 100ml *</label>
-                                <input type="number" step="0.01" name="precio_frasco" id="form-precio-frasco" required placeholder="180.00" oninput="updateLivePreview()"
-                                       class="w-full bg-white border border-[#E6DFD3] rounded-lg px-2.5 py-1.5 font-bold outline-none focus:border-[#B89146]">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-[11px] text-neutral-600 mb-1">Decant 10 ml</label>
-                                <input type="number" step="0.01" name="precio_10" id="form-precio-10" placeholder="35.00" oninput="updateLivePreview()"
-                                       class="w-full bg-white border border-[#E6DFD3] rounded-lg px-2.5 py-1.5 outline-none focus:border-[#B89146]">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-[11px] text-neutral-600 mb-1">Decant 20 ml</label>
-                                <input type="number" step="0.01" name="precio_20" id="form-precio-20" placeholder="60.00" oninput="updateLivePreview()"
-                                       class="w-full bg-white border border-[#E6DFD3] rounded-lg px-2.5 py-1.5 outline-none focus:border-[#B89146]">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-[11px] text-neutral-600 mb-1">Decant 30 ml</label>
-                                <input type="number" step="0.01" name="precio_30" id="form-precio-30" placeholder="85.00" oninput="updateLivePreview()"
-                                       class="w-full bg-white border border-[#E6DFD3] rounded-lg px-2.5 py-1.5 outline-none focus:border-[#B89146]">
-                            </div>
-                        </div>
+                        <div id="presentaciones-rows" class="space-y-2 bg-[#FAF7F2] p-3 rounded-xl border border-[#E6DFD3] text-xs"></div>
                     </div>
 
-                    <!-- PASO 3 -->
                     <div class="space-y-2.5 pt-3 border-t border-[#F0EAE0]">
                         <div class="flex items-center gap-2">
                             <span class="w-5 h-5 rounded-full bg-[#171412] text-white text-[10px] font-bold flex items-center justify-center">3</span>
@@ -326,7 +343,6 @@
                                   class="w-full border border-[#E6DFD3] rounded-xl px-3 py-2 text-xs outline-none focus:border-[#B89146]"></textarea>
                     </div>
 
-                    <!-- PASO 4 -->
                     <div class="space-y-2.5 pt-3 border-t border-[#F0EAE0]">
                         <div class="flex items-center gap-2">
                             <span class="w-5 h-5 rounded-full bg-[#171412] text-white text-[10px] font-bold flex items-center justify-center">4</span>
@@ -344,12 +360,10 @@
                     </div>
                 </div>
 
-                <!-- COLUMNA DERECHA: VISTA PREVIA EN VIVO DE LA TARJETA (4 cols) -->
                 <div class="lg:col-span-4 bg-[#FAF7F2] border-t lg:border-t-0 lg:border-l border-[#E6DFD3] p-5 flex flex-col justify-between">
                     <div>
                         <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#B89146] text-center mb-3">VISTA PREVIA EN TIENDA</p>
 
-                        <!-- Tarjeta simulada en tiempo real -->
                         <div class="bg-white border border-[#E6DFD3] rounded-2xl overflow-hidden shadow-sm max-w-[240px] mx-auto">
                             <div class="px-3 pt-2.5 pb-1 flex items-center justify-between">
                                 <span id="prev-badge" class="text-[9px] font-extrabold tracking-widest uppercase px-2 py-0.5 rounded-full bg-[#FAF7F2] text-[#B89146] border border-[#E6DFD3]">NUEVO</span>
@@ -372,9 +386,9 @@
                                 <h5 id="prev-name" class="font-serif text-base font-bold text-[#171412] truncate mt-0.5">Nombre del Perfume</h5>
                                 <p id="prev-notes" class="text-[10px] text-neutral-500 truncate mt-0.5">Notas olfativas...</p>
 
-                                <div class="mt-2.5 pt-2 border-t border-[#F0EAE0] flex items-center justify-between">
+                                <div class="mt-2.5 pt-2 border-t border-[#F0EAE0] flex items-center justify-between gap-1">
                                     <span id="prev-price" class="text-xs font-extrabold text-[#171412]">S/ 0.00</span>
-                                    <span id="prev-sizes" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FAF7F2] text-[#B89146]">FRASCO</span>
+                                    <span id="prev-sizes" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FAF7F2] text-[#B89146] truncate">FRASCO</span>
                                 </div>
                             </div>
                         </div>
@@ -394,11 +408,20 @@
     </div>
 
     {{ perfumes_data|json_script:"panel-perfumes-json" }}
+    {{ categorias_data|json_script:"panel-categorias-json" }}
     <script>
         const CSRF_TOKEN = "{{ csrf_token }}";
         let perfumes = JSON.parse(document.getElementById("panel-perfumes-json").textContent);
+        let categorias = JSON.parse(document.getElementById("panel-categorias-json").textContent);
         let activeCat = "ALL";
         let searchTerm = "";
+
+        const DEFAULT_PRESENTACIONES = [
+            { tipo: "FRASCO", etiqueta_visible: "Frasco 100 ml", es_decant: false, precio: "", anterior: "" },
+            { tipo: "10 ML", etiqueta_visible: "Decant 10 ml", es_decant: true, precio: "", anterior: "" },
+            { tipo: "20 ML", etiqueta_visible: "Decant 20 ml", es_decant: true, precio: "", anterior: "" },
+            { tipo: "30 ML", etiqueta_visible: "Decant 30 ml", es_decant: true, precio: "", anterior: "" },
+        ];
 
         function showToast(msg) {
             const box = document.getElementById("toast-box");
@@ -412,6 +435,34 @@
             }, 2200);
         }
 
+        function renderCategoryFilters() {
+            const container = document.getElementById("panel-category-filters");
+            const activas = categorias.filter(c => c.activo);
+            const names = activas.map(c => c.nombre.toUpperCase());
+            if (!names.includes("HOMBRE")) names.push("HOMBRE");
+            if (!names.includes("MUJER")) names.push("MUJER");
+            if (!names.includes("UNISEX")) names.push("UNISEX");
+            if (!names.includes("NIÑO")) names.push("NIÑO");
+
+            let html = `<button type="button" data-cat="ALL" class="panel-cat-btn ${activeCat === 'ALL' ? 'bg-[#171412] text-white' : 'bg-[#FAF7F2] text-neutral-600 hover:text-[#171412]'} px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Todos</button>`;
+
+            names.forEach(catName => {
+                const isSelected = activeCat === catName;
+                html += `<button type="button" data-cat="${catName}" class="panel-cat-btn ${isSelected ? 'bg-[#171412] text-white' : 'bg-[#FAF7F2] text-neutral-600 hover:text-[#171412]'} px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">${catName}</button>`;
+            });
+
+            html += `<button type="button" data-cat="DECANTS" class="panel-cat-btn ${activeCat === 'DECANTS' ? 'bg-[#171412] text-white' : 'bg-[#FAF7F2] text-[#B89146]'} px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer">Con Decants</button>`;
+
+            container.innerHTML = html;
+            container.querySelectorAll(".panel-cat-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    activeCat = btn.dataset.cat;
+                    renderCategoryFilters();
+                    renderPanelGrid();
+                });
+            });
+        }
+
         function updateKPIs() {
             const visibles = perfumes.filter(p => p.activo).length;
             const stockTotal = perfumes.reduce((acc, p) => acc + Number(p.stock || 0), 0);
@@ -422,6 +473,11 @@
             document.getElementById("kpi-stock-bajo").textContent = stockBajo;
         }
 
+        function perfumeTieneDecants(p) {
+            if (Array.isArray(p.presentaciones_list) && p.presentaciones_list.some(x => x.es_decant)) return true;
+            return Boolean(p.precios_map?.["10 ML"] || p.precios_map?.["20 ML"] || p.precios_map?.["30 ML"]);
+        }
+
         function renderPanelGrid() {
             updateKPIs();
             const grid = document.getElementById("panel-grid");
@@ -430,9 +486,8 @@
             let filtered = perfumes.filter(p => {
                 if (activeCat !== "ALL") {
                     if (activeCat === "DECANTS") {
-                        const hasDecant = p.precios_map["10 ML"] || p.precios_map["20 ML"] || p.precios_map["30 ML"];
-                        if (!hasDecant) return false;
-                    } else if (p.genero !== activeCat) {
+                        if (!perfumeTieneDecants(p)) return false;
+                    } else if ((p.genero || "").toUpperCase() !== activeCat) {
                         return false;
                     }
                 }
@@ -493,6 +548,122 @@
             }).join("");
         }
 
+        function openCategoriaModal() {
+            resetCategoriaForm();
+            renderCategoriaList();
+            document.getElementById("categoria-modal").classList.remove("hidden");
+        }
+
+        function closeCategoriaModal() {
+            document.getElementById("categoria-modal").classList.add("hidden");
+        }
+
+        function resetCategoriaForm() {
+            document.getElementById("cat-form-mode").textContent = "Nueva Categoría";
+            document.getElementById("cat-form-id").value = "";
+            document.getElementById("cat-form-nombre").value = "";
+            document.getElementById("cat-form-orden").value = categorias.length + 1;
+            document.getElementById("cat-form-activo").checked = true;
+        }
+
+        function editCategoriaItem(id) {
+            const cat = categorias.find(c => c.id === id);
+            if (!cat) return;
+            document.getElementById("cat-form-mode").textContent = `Editando: ${cat.nombre}`;
+            document.getElementById("cat-form-id").value = cat.id;
+            document.getElementById("cat-form-nombre").value = cat.nombre;
+            document.getElementById("cat-form-orden").value = cat.orden;
+            document.getElementById("cat-form-activo").checked = cat.activo;
+        }
+
+        function renderCategoriaList() {
+            const box = document.getElementById("cat-list-box");
+            if (!categorias.length) {
+                box.innerHTML = `<p class="text-xs text-neutral-400">Aún no has creado categorías personalizadas.</p>`;
+                return;
+            }
+            box.innerHTML = categorias.map(c => `
+                <div class="flex items-center justify-between gap-2 bg-[#FAF7F2] border border-[#E6DFD3] rounded-xl px-3 py-2 text-xs">
+                    <div class="min-w-0">
+                        <p class="font-bold text-[#171412] truncate">${c.nombre}</p>
+                        <p class="text-[10px] text-neutral-400">Orden ${c.orden} • ${c.activo ? 'Activa' : 'Oculta'}</p>
+                    </div>
+                    <button type="button" onclick="editCategoriaItem(${c.id})"
+                            class="shrink-0 border border-[#E6DFD3] bg-white hover:border-[#171412] px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">
+                        Editar
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        function reindexPresentacionRows() {
+            const rows = document.querySelectorAll("#presentaciones-rows .pres-row");
+            rows.forEach((row, idx) => {
+                const chk = row.querySelector(".pres-decant-chk");
+                if (chk) chk.value = String(idx);
+            });
+        }
+
+        function addPresentacionRow(data = {}) {
+            const container = document.getElementById("presentaciones-rows");
+            const idx = container.querySelectorAll(".pres-row").length;
+            const tipoVal = data.tipo || "15 ML";
+            const etiqVal = data.etiqueta_visible || (tipoVal === "FRASCO" ? "Frasco 100 ml" : `Decant ${tipoVal}`);
+            const precioVal = data.precio !== undefined && data.precio !== null ? data.precio : "";
+            const antVal = data.anterior !== undefined && data.anterior !== null ? data.anterior : "";
+            const isDecant = data.es_decant !== undefined ? Boolean(data.es_decant) : tipoVal !== "FRASCO";
+
+            const row = document.createElement("div");
+            row.className = "pres-row grid grid-cols-12 gap-2 items-center bg-white border border-[#E6DFD3] rounded-lg p-2";
+            row.innerHTML = `
+                <div class="col-span-3">
+                    <label class="block text-[9px] font-bold text-neutral-400 mb-0.5">ML / Código</label>
+                    <input type="text" name="pres_tipo" value="${tipoVal}" placeholder="15 ML" oninput="updateLivePreview()"
+                           class="w-full border border-[#E6DFD3] rounded px-2 py-1 text-[11px] font-bold uppercase outline-none focus:border-[#B89146]">
+                </div>
+                <div class="col-span-4">
+                    <label class="block text-[9px] font-bold text-neutral-400 mb-0.5">Etiqueta visible</label>
+                    <input type="text" name="pres_etiqueta" value="${etiqVal}" placeholder="Decant 15 ml"
+                           class="w-full border border-[#E6DFD3] rounded px-2 py-1 text-[11px] outline-none focus:border-[#B89146]">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[9px] font-bold text-neutral-400 mb-0.5">Precio S/</label>
+                    <input type="number" step="0.01" name="pres_precio" value="${precioVal}" placeholder="45.00" oninput="updateLivePreview()"
+                           class="w-full border border-[#E6DFD3] rounded px-2 py-1 text-[11px] font-bold outline-none focus:border-[#B89146]">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[9px] font-bold text-neutral-400 mb-0.5">Antes S/</label>
+                    <input type="number" step="0.01" name="pres_anterior" value="${antVal}" placeholder="—"
+                           class="w-full border border-[#E6DFD3] rounded px-2 py-1 text-[11px] outline-none focus:border-[#B89146]">
+                </div>
+                <div class="col-span-1 flex flex-col items-center justify-between pt-3 gap-1">
+                    <label title="Marcar si es decant" class="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#B89146] cursor-pointer">
+                        <input type="checkbox" name="pres_es_decant_idx" value="${idx}" ${isDecant ? "checked" : ""} onchange="updateLivePreview()" class="pres-decant-chk accent-[#B89146]">
+                        <span>D</span>
+                    </label>
+                    <button type="button" onclick="removePresentacionRow(this)" title="Quitar fila" class="text-[10px] text-red-500 hover:font-bold cursor-pointer">✕</button>
+                </div>
+            `;
+            container.appendChild(row);
+            reindexPresentacionRows();
+            updateLivePreview();
+        }
+
+        function removePresentacionRow(btn) {
+            const container = document.getElementById("presentaciones-rows");
+            if (container.querySelectorAll(".pres-row").length <= 1) return;
+            btn.closest(".pres-row").remove();
+            reindexPresentacionRows();
+            updateLivePreview();
+        }
+
+        function renderPresentacionRows(list) {
+            const container = document.getElementById("presentaciones-rows");
+            container.innerHTML = "";
+            const source = (Array.isArray(list) && list.length > 0) ? list : DEFAULT_PRESENTACIONES;
+            source.forEach(item => addPresentacionRow(item));
+        }
+
         function changeStock(id, delta) {
             const item = perfumes.find(p => p.id === id);
             if (!item) return;
@@ -535,7 +706,6 @@
             });
         }
 
-        // Vista previa en vivo dentro del modal
         function setQuickValue(inputId, val) {
             document.getElementById(inputId).value = val;
             updateLivePreview();
@@ -557,25 +727,33 @@
         function updateLivePreview() {
             const marca = document.getElementById("form-marca").value.trim() || "MARCA";
             const nombre = document.getElementById("form-nombre").value.trim() || "Nombre del Perfume";
-            const genero = document.getElementById("form-genero").value;
+            const catSelect = document.getElementById("form-categoria");
+            const catText = catSelect.options[catSelect.selectedIndex]?.text || "UNISEX";
             const stock = document.getElementById("form-stock").value || "0";
             const badge = document.getElementById("form-etiqueta").value.trim() || "NUEVO";
             const notes = document.getElementById("form-salida").value.trim() || "Notas olfativas...";
-            const pFrasco = parseFloat(document.getElementById("form-precio-frasco").value) || 0;
 
-            const sizes = ["FRASCO"];
-            if (document.getElementById("form-precio-10").value) sizes.push("10ML");
-            if (document.getElementById("form-precio-20").value) sizes.push("20ML");
-            if (document.getElementById("form-precio-30").value) sizes.push("30ML");
+            const rows = document.querySelectorAll("#presentaciones-rows .pres-row");
+            let firstPrice = 0;
+            const sizes = [];
+
+            rows.forEach((row, i) => {
+                const tipo = (row.querySelector('input[name="pres_tipo"]')?.value || "").trim().toUpperCase();
+                const precio = parseFloat(row.querySelector('input[name="pres_precio"]')?.value);
+                if (!Number.isNaN(precio) && precio >= 0 && tipo) {
+                    if (i === 0 || firstPrice === 0) firstPrice = precio;
+                    sizes.push(tipo);
+                }
+            });
 
             document.getElementById("prev-brand").textContent = marca.toUpperCase();
             document.getElementById("prev-name").textContent = nombre;
-            document.getElementById("prev-gender").textContent = genero;
+            document.getElementById("prev-gender").textContent = catText.toUpperCase();
             document.getElementById("prev-stock").textContent = `${stock} DISP.`;
             document.getElementById("prev-badge").textContent = badge.toUpperCase();
             document.getElementById("prev-notes").textContent = notes;
-            document.getElementById("prev-price").textContent = `S/ ${pFrasco.toFixed(2)}`;
-            document.getElementById("prev-sizes").textContent = sizes.join(" • ");
+            document.getElementById("prev-price").textContent = `S/ ${firstPrice.toFixed(2)}`;
+            document.getElementById("prev-sizes").textContent = sizes.length ? sizes.join(" • ") : "FRASCO";
         }
 
         function openPerfumeFormModal() {
@@ -583,13 +761,10 @@
             document.getElementById("form-perfume-id").value = "";
             document.getElementById("form-marca").value = "";
             document.getElementById("form-nombre").value = "";
-            document.getElementById("form-genero").value = "UNISEX";
+            const catSelect = document.getElementById("form-categoria");
+            if (catSelect.options.length > 0) catSelect.selectedIndex = 0;
             document.getElementById("form-stock").value = 10;
             document.getElementById("form-etiqueta").value = "NUEVO";
-            document.getElementById("form-precio-frasco").value = "";
-            document.getElementById("form-precio-10").value = "";
-            document.getElementById("form-precio-20").value = "";
-            document.getElementById("form-precio-30").value = "";
             document.getElementById("form-salida").value = "";
             document.getElementById("form-corazon").value = "";
             document.getElementById("form-fondo").value = "";
@@ -597,6 +772,8 @@
             document.getElementById("form-activo").checked = true;
             document.getElementById("prev-img").classList.add("hidden");
             document.getElementById("prev-img-placeholder").classList.remove("hidden");
+
+            renderPresentacionRows(DEFAULT_PRESENTACIONES);
             updateLivePreview();
             document.getElementById("perfume-form-modal").classList.remove("hidden");
         }
@@ -608,13 +785,17 @@
             document.getElementById("form-perfume-id").value = p.id;
             document.getElementById("form-marca").value = p.marca;
             document.getElementById("form-nombre").value = p.nombre;
-            document.getElementById("form-genero").value = p.genero;
+
+            const catSelect = document.getElementById("form-categoria");
+            if (p.categoria_id) {
+                catSelect.value = String(p.categoria_id);
+            } else {
+                const matchOpt = Array.from(catSelect.options).find(o => o.text.toUpperCase() === (p.genero || "").toUpperCase());
+                if (matchOpt) catSelect.value = matchOpt.value;
+            }
+
             document.getElementById("form-stock").value = p.stock;
             document.getElementById("form-etiqueta").value = p.etiqueta;
-            document.getElementById("form-precio-frasco").value = p.precios_map["FRASCO"]?.precio || "";
-            document.getElementById("form-precio-10").value = p.precios_map["10 ML"]?.precio || "";
-            document.getElementById("form-precio-20").value = p.precios_map["20 ML"]?.precio || "";
-            document.getElementById("form-precio-30").value = p.precios_map["30 ML"]?.precio || "";
             document.getElementById("form-salida").value = p.notas_salida;
             document.getElementById("form-corazon").value = p.notas_corazon;
             document.getElementById("form-fondo").value = p.notas_fondo;
@@ -631,6 +812,17 @@
                 document.getElementById("prev-img-placeholder").classList.remove("hidden");
             }
 
+            const existingRows = Array.isArray(p.presentaciones_list) && p.presentaciones_list.length > 0
+                ? p.presentaciones_list
+                : Object.entries(p.precios_map || {}).map(([tipo, val]) => ({
+                    tipo,
+                    etiqueta_visible: tipo === "FRASCO" ? "Frasco 100 ml" : `Decant ${tipo}`,
+                    es_decant: tipo !== "FRASCO",
+                    precio: val.precio,
+                    anterior: val.anterior,
+                }));
+
+            renderPresentacionRows(existingRows);
             updateLivePreview();
             document.getElementById("perfume-form-modal").classList.remove("hidden");
         }
@@ -655,24 +847,12 @@
             }).then(() => showToast(`Pedido #${id} marcado como ${estado}`));
         }
 
-        document.querySelectorAll(".panel-cat-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                activeCat = btn.dataset.cat;
-                document.querySelectorAll(".panel-cat-btn").forEach(b => {
-                    b.classList.remove("bg-[#171412]", "text-white");
-                    b.classList.add("bg-[#FAF7F2]", "text-neutral-600");
-                });
-                btn.classList.add("bg-[#171412]", "text-white");
-                btn.classList.remove("bg-[#FAF7F2]", "text-neutral-600");
-                renderPanelGrid();
-            });
-        });
-
         document.getElementById("panel-search").addEventListener("input", (e) => {
             searchTerm = e.target.value;
             renderPanelGrid();
         });
 
+        renderCategoryFilters();
         renderPanelGrid();
     </script>
 </body>

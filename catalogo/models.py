@@ -2,6 +2,7 @@ import os
 import uuid
 from io import BytesIO
 from urllib.parse import quote
+from django.utils.text import slugify
 import requests
 from django.conf import settings
 from django.db import models
@@ -38,6 +39,32 @@ def _borrar_de_supabase(ruta_relativa: str) -> None:
         pass
 
 
+class Categoria(models.Model):
+    nombre = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=70, unique=True, blank=True)
+    orden = models.PositiveIntegerField(default=1)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['orden', 'nombre']
+        verbose_name = "Categoría"
+        verbose_name_plural = "Categorías"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.nombre) or 'categoria'
+            slug_candidato = base_slug
+            contador = 1
+            while Categoria.objects.filter(slug=slug_candidato).exclude(pk=self.pk).exists():
+                contador += 1
+                slug_candidato = f"{base_slug}-{contador}"
+            self.slug = slug_candidato
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nombre
+
+
 class Perfume(models.Model):
     GENERO_CHOICES = [
         ('HOMBRE', 'Hombre'),
@@ -48,6 +75,13 @@ class Perfume(models.Model):
 
     marca = models.CharField(max_length=80, help_text="Ej: Lattafa, Armaf, Afnan, Al Haramain")
     nombre = models.CharField(max_length=150)
+    categoria = models.ForeignKey(
+        Categoria,
+        related_name='perfumes',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
     genero = models.CharField(max_length=15, choices=GENERO_CHOICES, default='UNISEX')
     etiqueta = models.CharField(max_length=30, default='NUEVO', blank=True, help_text="Ej: TOP VENTAS, VIRAL, CLÁSICO")
     imagen = models.CharField(max_length=255, blank=True, help_text="Ruta relativa de la imagen optimizada")
@@ -153,21 +187,20 @@ class Perfume(models.Model):
 
 
 class Presentacion(models.Model):
-    TIPO_CHOICES = [
-        ('FRASCO', 'Frasco Sellado'),
-        ('10 ML', 'Decant 10 ml'),
-        ('20 ML', 'Decant 20 ml'),
-        ('30 ML', 'Decant 30 ml'),
-    ]
-
     perfume = models.ForeignKey(Perfume, related_name='presentaciones', on_delete=models.CASCADE)
-    tipo = models.CharField(max_length=15, choices=TIPO_CHOICES, default='FRASCO')
-    etiqueta_visible = models.CharField(max_length=40, help_text="Ej: Frasco 100 ml o Decant 10 ml")
+    tipo = models.CharField(
+        max_length=30,
+        default='FRASCO',
+        help_text="Código o ml, ej: FRASCO, 5 ML, 10 ML, 15 ML, 50 ML"
+    )
+    etiqueta_visible = models.CharField(max_length=50, help_text="Ej: Frasco 100 ml o Decant 15 ml")
+    es_decant = models.BooleanField(default=False)
     precio = models.DecimalField(max_digits=8, decimal_places=2)
     precio_anterior = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     disponible = models.BooleanField(default=True)
 
     class Meta:
+        ordering = ['id']
         verbose_name = "Presentación / Decant"
         verbose_name_plural = "Presentaciones / Decants"
 

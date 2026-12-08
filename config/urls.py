@@ -16,6 +16,8 @@ urlpatterns = [
     path('panel/visible/<int:perfume_id>/', views.panel_toggle_visible, name='panel_toggle_visible'),
     path('panel/borrar/<int:perfume_id>/', views.panel_borrar_perfume, name='panel_borrar_perfume'),
     path('panel/pedido/<int:pedido_id>/', views.panel_estado_pedido, name='panel_estado_pedido'),
+    path('panel/categoria/guardar/', views.panel_guardar_categoria, name='panel_guardar_categoria'),
+    path('panel/categoria/<int:categoria_id>/visible/', views.panel_toggle_categoria, name='panel_toggle_categoria'),
 ]
 
 if settings.DEBUG:
