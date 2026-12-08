@@ -27,3 +27,23 @@
 .group:hover .perfume-card-img {
     transform: scale(1.06);
 }
+
+/* Logo circular en portada y barra superior */
+.brand-logo-circle {
+    background-color: #050505;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.brand-logo-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    transform: scale(1.1);
+    display: block;
+}
